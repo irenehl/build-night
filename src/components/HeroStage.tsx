@@ -9,6 +9,7 @@ import { site } from "@/config/site";
 import { ArrowDown, ArrowRight } from "./icons";
 import { OrbGL } from "./fx/OrbGL";
 import { CountUp, EASE, SplitWords } from "./fx/motion";
+import { PerkCard } from "./PerkCard";
 
 // Todos los productos de ElevenLabs (misma lista que el formulario de envío)
 const WORDS = site.products.filter((p) => p !== "Otro").map((p) => `${p}.`);
@@ -66,10 +67,12 @@ export function HeroStage({
 
   return (
     <section ref={ref} className="hero">
+      <div className="container hero-perk">
+        <PerkCard />
+      </div>
 
       <div className="container hero-grid">
         <motion.div className="hero-copy" style={{ y: copyY, opacity: fade }}>
-
           <h1 className="display">
             <SplitWords as="span" className="display-sub" text="Lo nuevo que construyes con" onMount />
             <motion.span

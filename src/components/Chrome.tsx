@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
 import { Logo } from "./brand";
 import { EASE } from "./fx/motion";
+import { GiftIcon } from "./icons";
 
 const NAV = [
   { href: "/#novedades", label: "Novedades" },
@@ -17,20 +18,15 @@ const NAV = [
 function EventBar() {
   return (
     <div className="event-bar">
-      <span className="event-bar-live">
+      <span className="event-bar-live hide-mobile">
         <i className="live-dot" />
-        <span className="hide-mobile">
-          Evento comunitario de <b>{site.organizer.name}</b> en colaboración con ElevenLabs
-        </span>
-        <span className="show-mobile">
-          Evento de <b>{site.organizer.name}</b> × ElevenLabs
-        </span>
+        Evento comunitario de <b>{site.organizer.name}</b> en colaboración con ElevenLabs
       </span>
       <span className="event-bar-sep" aria-hidden />
-      <span className="event-bar-muted">Máx. {site.limits.maxProjectsPerUser} proyectos por persona</span>
-      <Link href="/submit" className="btn btn-pill-light btn-xs event-bar-cta">
-        Subir proyecto
-      </Link>
+      <a href={site.perk.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-xs event-bar-perk">
+        <GiftIcon width={14} height={14} />
+        {site.perk.short}
+      </a>
     </div>
   );
 }
@@ -131,6 +127,9 @@ export function Header() {
                 Docs
               </a>
               <div className="mobile-menu-actions">
+                <a className="btn btn-primary btn-lg perk-menu-btn" href={site.perk.url} target="_blank" rel="noopener noreferrer">
+                  <GiftIcon /> {site.perk.cta}
+                </a>
                 <Link className="btn btn-primary btn-lg" href="/submit" onClick={() => setOpen(false)}>
                   Subir proyecto
                 </Link>

@@ -8,6 +8,15 @@ export const site = {
   tagline: "Showcase comunitario de Ai Labs con ElevenLabs: lo nuevo de ElevenLabs y lo que la comunidad construye con ello.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 
+  /** Regalo para asistentes: se muestra en el hero, la franja superior y el menú móvil. */
+  perk: {
+    url: "https://redeem.dhuezo.dev/",
+    title: "¡Nos encanta tenerte en la Build Night!",
+    body: "Aquí tienes el Plan Creator de ElevenLabs para que empieces a construir.",
+    cta: "Reclamar Plan Creator",
+    short: "Reclama tu Plan Creator gratis",
+  },
+
   links: {
     x: "https://x.com/elevenlabs",
     xDevs: "https://x.com/ElevenLabsDevs",
