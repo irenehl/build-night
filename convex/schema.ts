@@ -34,6 +34,7 @@ export default defineSchema({
     /** id aleatorio del navegador (cookie), para el límite por navegador */
     deviceId: v.optional(v.string()),
     demoUrl: v.optional(v.string()),
+    deployUrl: v.optional(v.string()),
     products: v.array(v.string()),
     repoDescription: v.optional(v.string()),
     stars: v.optional(v.number()),

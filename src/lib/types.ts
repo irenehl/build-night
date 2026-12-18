@@ -33,6 +33,8 @@ export interface Project {
   repo: string;
   githubUser: string;
   demoUrl?: string;
+  /** App desplegada para probar el proyecto (Vercel, Netlify, etc.) */
+  deployUrl?: string;
   products: string[];
   repoDescription?: string;
   stars?: number;

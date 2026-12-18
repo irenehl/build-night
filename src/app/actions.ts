@@ -6,10 +6,28 @@ import { fetchRepo, githubUserExists, parseRepo } from "@/lib/github";
 import { getClientIp, getOrCreateDeviceId, hashKey } from "@/lib/client-id";
 import { insertProject, rateLimit } from "@/lib/store";
 
+
+/**
+ * Normaliza un link http(s): agrega https:// si falta y rechaza otros
+ * esquemas (javascript:, data:, etc.). null = inválido.
+ */
+function httpUrl(input: string): string | null {
+  if (input.length > 300) return null;
+  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!u.hostname.includes(".") || u.username || u.password) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
 export interface SubmitState {
   status: "idle" | "error" | "success";
   message?: string;
-  errors?: Partial<Record<"name" | "repo" | "githubUser" | "tagline" | "demoUrl" | "products", string>>;
+  errors?: Partial<Record<"name" | "repo" | "githubUser" | "tagline" | "demoUrl" | "deployUrl" | "products", string>>;
   pending?: boolean; // quedó en revisión
 }
 
@@ -30,7 +48,10 @@ export async function submitProject(_prev: SubmitState, fd: FormData): Promise<S
   const repoInput = str(fd, "repo");
   const githubUser = str(fd, "githubUser").replace(/^@/, "");
   const tagline = str(fd, "tagline");
-  const demoUrl = str(fd, "demoUrl");
+  const demoRaw = str(fd, "demoUrl");
+  const deployRaw = str(fd, "deployUrl");
+  const demoUrl = demoRaw ? httpUrl(demoRaw) : undefined;
+  const deployUrl = deployRaw ? httpUrl(deployRaw) : undefined;
   const products = fd
     .getAll("products")
     .map(String)
@@ -44,7 +65,8 @@ export async function submitProject(_prev: SubmitState, fd: FormData): Promise<S
   if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(githubUser)) errors.githubUser = "Usuario de GitHub no válido.";
   if (tagline.length < 10) errors.tagline = "Cuéntanos en una frase qué hace (mín. 10 caracteres).";
   if (tagline.length > 200) errors.tagline = "Máximo 200 caracteres.";
-  if (demoUrl && !/^https?:\/\/\S+\.\S+/.test(demoUrl)) errors.demoUrl = "El link de demo debe empezar con https://";
+  if (demoUrl === null) errors.demoUrl = "Pega un link válido, ej. https://youtu.be/…";
+  if (deployUrl === null) errors.deployUrl = "Pega un link válido, ej. https://mi-proyecto.vercel.app";
   if (products.length === 0) errors.products = "Elige al menos un producto de ElevenLabs.";
   if (Object.keys(errors).length) return { status: "error", errors };
 
@@ -67,6 +89,7 @@ export async function submitProject(_prev: SubmitState, fd: FormData): Promise<S
     repo: repo.repo,
     githubUser,
     demoUrl: demoUrl || undefined,
+    deployUrl: deployUrl || undefined,
     products,
     repoDescription: repo.description,
     stars: repo.stars,

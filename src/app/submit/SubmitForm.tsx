@@ -22,7 +22,7 @@ const initial: SubmitState = { status: "idle" };
 
 export function SubmitForm({ products }: { products: readonly string[] }) {
   const [state, action, pending] = useActionState(submitProject, initial);
-  const [values, setValues] = useState({ name: "", repo: "", githubUser: "", tagline: "", demoUrl: "" });
+  const [values, setValues] = useState({ name: "", repo: "", githubUser: "", tagline: "", demoUrl: "", deployUrl: "" });
   const [selected, setSelected] = useState<string[]>([]);
   const [userTouched, setUserTouched] = useState(false);
 
@@ -210,15 +210,38 @@ export function SubmitForm({ products }: { products: readonly string[] }) {
         </fieldset>
 
         <div className="field">
+          <label className="label" htmlFor="deployUrl">
+            Link del deploy <small>opcional</small>
+          </label>
+          <input
+            id="deployUrl"
+            name="deployUrl"
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://mi-proyecto.vercel.app"
+            value={values.deployUrl}
+            onChange={set("deployUrl")}
+            aria-invalid={!!err.deployUrl}
+          />
+          {err.deployUrl ? (
+            <span className="error">{err.deployUrl}</span>
+          ) : (
+            <span className="hint">Donde la gente puede probar tu proyecto en vivo (Vercel, Netlify, Replit, etc.).</span>
+          )}
+        </div>
+
+        <div className="field">
           <label className="label" htmlFor="demoUrl">
-            Demo <small>opcional</small>
+            Video demo <small>opcional</small>
           </label>
           <input
             id="demoUrl"
             name="demoUrl"
             className="input"
             type="url"
-            placeholder="https://youtu.be/… o https://mi-demo.vercel.app"
+            placeholder="https://youtu.be/…"
             value={values.demoUrl}
             onChange={set("demoUrl")}
             aria-invalid={!!err.demoUrl}
@@ -257,6 +280,7 @@ export function SubmitForm({ products }: { products: readonly string[] }) {
               githubUser: values.githubUser.trim(),
               products: selected.length ? selected : ["Producto"],
               demoUrl: values.demoUrl.trim() || undefined,
+              deployUrl: values.deployUrl.trim() || undefined,
             }}
           />
         </div>

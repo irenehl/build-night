@@ -11,7 +11,7 @@ import { ArrowRight, ArrowUpRight, GitHubIcon, PlayIcon, SearchIcon, StarIcon } 
 import { VideoModal, type ModalVideo } from "./VideoModal";
 
 export type CardProject = Pick<Project, "name" | "tagline" | "owner" | "repo" | "repoUrl" | "githubUser" | "products"> &
-  Partial<Pick<Project, "demoUrl" | "stars" | "language">>;
+  Partial<Pick<Project, "demoUrl" | "deployUrl" | "stars" | "language">>;
 
 export function ProjectCard({
   p,
@@ -26,7 +26,11 @@ export function ProjectCard({
   preview?: boolean;
 }) {
   const demoYt = p.demoUrl ? youTubeId(p.demoUrl) : null;
-  const preview_ = demoYt ? ytThumb(demoYt) : p.owner && p.repo ? `https://opengraph.githubassets.com/1/${p.owner}/${p.repo}` : null;
+  const preview_ = demoYt
+    ? ytThumb(demoYt)
+    : p.owner && p.repo
+      ? `https://opengraph.githubassets.com/1/${p.owner}/${p.repo}`
+      : null;
   const Anchor = preview ? "span" : "a";
 
   return (
@@ -49,7 +53,7 @@ export function ProjectCard({
       ) : (
         <Anchor
           className="card-media"
-          {...(preview ? {} : { href: p.demoUrl ?? p.repoUrl, target: "_blank", rel: "noreferrer", tabIndex: -1 })}
+          {...(preview ? {} : { href: p.deployUrl ?? p.demoUrl ?? p.repoUrl, target: "_blank", rel: "noreferrer", tabIndex: -1 })}
         >
           {preview_ ? (
             <img key={preview_} src={preview_} alt={`Preview del repo ${p.owner}/${p.repo}`} loading="lazy" />
@@ -95,15 +99,28 @@ export function ProjectCard({
             {p.language && <span>{p.language}</span>}
           </span>
           <span className="project-actions">
-            {p.demoUrl && !demoYt && (
+            {p.deployUrl ? (
               <Anchor
                 className="btn btn-secondary btn-xs"
-                {...(preview ? {} : { href: p.demoUrl, target: "_blank", rel: "noreferrer" })}
+                {...(preview ? {} : { href: p.deployUrl, target: "_blank", rel: "noreferrer" })}
               >
-                Demo <ArrowUpRight width={13} height={13} />
+                Probar app <ArrowUpRight width={13} height={13} />
               </Anchor>
+            ) : (
+              p.demoUrl &&
+              !demoYt && (
+                <Anchor
+                  className="btn btn-secondary btn-xs"
+                  {...(preview ? {} : { href: p.demoUrl, target: "_blank", rel: "noreferrer" })}
+                >
+                  Demo <ArrowUpRight width={13} height={13} />
+                </Anchor>
+              )
             )}
-            <Anchor className="btn btn-primary btn-xs" {...(preview ? {} : { href: p.repoUrl, target: "_blank", rel: "noreferrer" })}>
+            <Anchor
+              className="btn btn-primary btn-xs"
+              {...(preview ? {} : { href: p.repoUrl, target: "_blank", rel: "noreferrer" })}
+            >
               <GitHubIcon width={13} height={13} /> Repo
             </Anchor>
           </span>
