@@ -53,6 +53,7 @@ export const site = {
     "Sound Effects",
     "Dubbing",
     "Lipsync",
+    "Voice Isolator",
     "Otro",
   ],
 } as const;
