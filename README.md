@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ElevenLabs Community Showcase
 
-## Getting Started
+Sitio para eventos de ElevenLabs con dos lados:
 
-First, run the development server:
+1. **Lo nuevo de ElevenLabs**: novedades (X, Discord, changelog, blog) y tutoriales en video con preview.
+2. **Showcase de la comunidad**: cualquiera sube su proyecto con el repo de GitHub y su usuario.
+
+## Correr en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local        # y cambia ADMIN_PASSWORD
+npm run dev                        # levanta Convex + Next.js → http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La primera vez, `npm run dev` pregunta cómo configurar Convex. Para probar sin cuenta, elige el deployment **local**. Después configura el secreto de escritura, que va en los dos lados:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+SECRET=$(openssl rand -hex 32)
+echo "SHOWCASE_SERVER_SECRET=$SECRET" >> .env.local
+npx convex env set SHOWCASE_SERVER_SECRET "$SECRET"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/`: home (novedades, tutoriales, showcase)
+- `/submit`: formulario para subir proyectos
+- `/admin`: panel (entra con la `ADMIN_PASSWORD`)
 
-## Learn More
+## De dónde salen los datos
 
-To learn more about Next.js, take a look at the following resources:
+| Fuente | Cómo | ¿Requiere algo? |
+| --- | --- | --- |
+| YouTube `@elevenlabs` + `@ElevenLabsDevs` | RSS público de cada canal → sección **Tutoriales** | Nada, es automático |
+| Changelog de la API | `elevenlabs.io/docs/changelog.rss`, una tarjeta por feature | Nada, es automático |
+| Blog | `elevenlabs.io/blog/rss.xml` | Nada, es automático |
+| X | En `/admin` se pega el link del post y el título, el texto, la foto o la miniatura del video se completan solos | Nada. Opcional: `X_BEARER_TOKEN` para sync automático (la API de X es de pago) |
+| Discord | Bot de solo lectura en los canales de anuncios, o entrada manual en `/admin` | `DISCORD_BOT_TOKEN` + `DISCORD_CHANNEL_IDS` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Los feeds automáticos se cachean en memoria 15 minutos (`src/config/site.ts → feeds.ttlMinutes`).
+Desde `/admin` se puede ocultar cualquier item que no se quiera mostrar en el evento.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Configurar Discord
 
-## Deploy on Vercel
+1. Crear una app y un bot en <https://discord.com/developers/applications>. No necesita intents privilegiados.
+2. Invitarlo al server de ElevenLabs con permisos de **View Channel** y **Read Message History**, solo en los canales de anuncios.
+   - Otra opción, si no se puede agregar el bot al server oficial: en tu propio server, usar **Follow** en el canal de anuncios de ElevenLabs (Discord copia cada anuncio a tu canal) y apuntar el bot a ese canal.
+3. Llenar `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_IDS` (separados por coma) y `DISCORD_GUILD_ID` (para que el link abra el mensaje).
+4. Usar el botón “Sincronizar Discord” en `/admin`, o el cron de abajo.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Sync automático (cron)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`GET /api/sync` con `Authorization: Bearer $CRON_SECRET` sincroniza Discord y X (si están configurados) y refresca los feeds.
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://tu-sitio.com/api/sync
+```
+
+Se puede programar con Cloud Scheduler (GCP), EventBridge (AWS) o el cron del hosting que usen, apuntando a `/api/sync` con ese header.
+
+## Proyectos (showcase)
+
+- Al enviar, se verifica que el repo exista y sea público (API de GitHub) y que el usuario exista.
+- La tarjeta usa la imagen de preview que GitHub genera para cada repo. Si la demo es un video de YouTube, se usa su miniatura y el video se reproduce dentro del sitio.
+- Se bloquean repos duplicados y hay un honeypot para bots.
+
+### Límites (sin login)
+
+Limitar por IP no sirve como "máximo por persona": en el evento todos salen a internet por la misma IP del wifi. Por eso:
+
+| Límite | Valor | Dónde | Se puede saltar… |
+| --- | --- | --- | --- |
+| Proyectos por usuario de GitHub | 3 | Convex, en la misma transacción que el insert | Usando otro usuario de GitHub real |
+| Proyectos por navegador | 3 | Cookie `el_device` (httpOnly) + Convex | Borrando cookies o usando otro navegador |
+| Intentos de envío por IP | 120 cada 10 min | Convex (`rateLimits`) | No falsificando headers; está pensado contra spam masivo |
+| Login de admin | 5 por IP y 30 en total, cada 15 min | Convex (`rateLimits`) | No |
+
+- Los valores se cambian en `src/config/site.ts → limits` (y `SUBMIT_IP_LIMIT`).
+- Los límites por persona no son infalibles sin login: alguien decidido puede usar otro usuario de GitHub y otro navegador. Para un evento alcanzan, y desde `/admin` se puede ocultar o borrar cualquier proyecto. Borrar un proyecto libera su cupo.
+- La IP se lee del final de `X-Forwarded-For`, que es lo que agrega el proxy del hosting (`TRUSTED_PROXY_HOPS`); lo que el cliente pone a la izquierda se ignora. Corriendo `next start` sin ningún proxy adelante, ese header lo controla el cliente: en producción siempre tiene que haber un load balancer o proxy.
+- Las IPs se guardan solo como hash (HMAC con `SHOWCASE_SERVER_SECRET`), nunca en claro.
+- El tope global del login (30 intentos cada 15 min) frena la fuerza bruta aunque el atacante use muchas IPs. Contra: si alguien lo agota a propósito, el admin tiene que esperar hasta 15 minutos para entrar.
+- `REQUIRE_APPROVAL=true` → los proyectos quedan **pendientes** hasta aprobarlos en `/admin`. Por defecto se publican al instante y el admin puede ocultarlos.
+- Si se esperan muchos envíos, conviene poner un `GITHUB_TOKEN`: sin token, la API de GitHub permite 60 requests por hora por IP.
+
+## Base de datos: Convex
+
+Todo lo que envía la gente se guarda en **Convex**: los proyectos, las novedades agregadas a mano o por sync, y los items ocultos. Los feeds RSS no se guardan porque se leen en vivo.
+
+```
+convex/
+  schema.ts     tablas: projects, news, hiddenItems (+ índices)
+  projects.ts   listPublished (público, tiempo real) · listAll · create · setStatus · remove
+  news.ts       list · upsertMany · remove
+  hidden.ts     list · toggle
+  auth.ts       valida SHOWCASE_SERVER_SECRET
+src/lib/store.ts  cliente de Convex usado por el servidor de Next.js
+```
+
+- **Tiempo real:** el showcase de la home está suscrito a Convex. Cuando alguien sube un proyecto, o el admin lo oculta, la página se actualiza sola, sin recargar. Sirve para dejarla abierta en una pantalla del evento.
+- **Duplicados:** `projects.create` busca por `repoKey` (`owner/repo` en minúsculas) dentro de la misma transacción, así que el mismo repo no entra dos veces.
+- **Seguridad:** las consultas públicas solo devuelven proyectos publicados. Todas las escrituras, y la lista completa del admin, exigen `SHOWCASE_SERVER_SECRET`, que solo conoce el servidor de Next.js. Así nadie puede escribir directo en Convex salteándose la validación de GitHub, el rate limit o el login del admin.
+- **Ver o exportar datos:** con `npx convex data projects`, `npx convex export`, o en el dashboard de Convex (deployment cloud).
+
+### Producción
+
+> ⚠️ Antes de producción, confirmen que Convex (y el hosting que elijan para Next.js) está aprobado por la organización. Creen el proyecto de Convex bajo la cuenta o el team corporativo que corresponda, no bajo una cuenta personal.
+
+1. `npx convex login`, crear el proyecto en el team correspondiente y luego `npx convex deploy` (despliega `convex/` al deployment de producción).
+2. En el dashboard de Convex (prod): `SHOWCASE_SERVER_SECRET` = un valor nuevo, distinto del de desarrollo.
+3. En el hosting de Next.js: `NEXT_PUBLIC_CONVEX_URL` (la URL de prod), `SHOWCASE_SERVER_SECRET` (el mismo valor), `ADMIN_PASSWORD` y, opcionalmente, `GITHUB_TOKEN`.
+
+## Branding
+
+- Colores, tipografía y componentes: `src/app/globals.css` (tokens en `:root`).
+- Nombre del evento, fecha, links y productos: `src/config/site.ts`.
+- El logo (`src/components/brand.tsx`) es provisional. Hay que reemplazarlo por el SVG oficial del brand kit de ElevenLabs y usar su tipografía si la comparten.
