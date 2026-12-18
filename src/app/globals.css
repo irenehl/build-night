@@ -356,6 +356,8 @@ select {
 
 .lockup {
   gap: 12px;
+  /* Share a baseline: the Ai Labs text sits at the bottom of its image. */
+  align-items: flex-end;
 }
 
 .lockup-ailabs {
