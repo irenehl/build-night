@@ -6,10 +6,9 @@ import { usePreloadedQuery, type Preloaded } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { api } from "../../convex/_generated/api";
 import { site } from "@/config/site";
-import { ArrowDown, ArrowRight, MicIcon } from "./icons";
+import { ArrowDown, ArrowRight } from "./icons";
 import { OrbGL } from "./fx/OrbGL";
 import { CountUp, EASE, SplitWords } from "./fx/motion";
-import { useMicLevel } from "./fx/useMicLevel";
 
 // Todos los productos de ElevenLabs (misma lista que el formulario de envío)
 const WORDS = site.products.filter((p) => p !== "Otro").map((p) => `${p}.`);
@@ -40,46 +39,6 @@ function RotatingWord() {
   );
 }
 
-function MicButton({ mic }: { mic: ReturnType<typeof useMicLevel> }) {
-  const on = mic.state === "on";
-  const label =
-    mic.state === "on"
-      ? "Escuchando · toca para parar"
-      : mic.state === "starting"
-        ? "Pidiendo permiso…"
-        : mic.state === "denied"
-          ? "Sin acceso al micrófono"
-          : mic.state === "unsupported"
-            ? "Tu navegador no lo soporta"
-            : "Háblale al orb";
-  return (
-    <div className="mic">
-      <button
-        type="button"
-        className="mic-btn"
-        data-on={on}
-        onClick={() => (on ? mic.stop() : mic.start())}
-        disabled={mic.state === "starting" || mic.state === "unsupported"}
-        aria-pressed={on}
-      >
-        <span className="mic-icon">
-          <MicIcon />
-        </span>
-        {label}
-        {on && (
-          <span className="mic-bars" aria-hidden>
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-      </button>
-      <span className="mic-hint">{on ? "Tu voz no sale de tu navegador." : "Pasa el cursor por el orb para oírlo hablar."}</span>
-    </div>
-  );
-}
-
 export function HeroStage({
   preloaded,
   newsCount,
@@ -92,7 +51,6 @@ export function HeroStage({
   ticker: ReactNode;
 }) {
   const projects = usePreloadedQuery(preloaded);
-  const mic = useMicLevel();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const orbY = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
@@ -164,10 +122,7 @@ export function HeroStage({
           >
             <span className="orb-ring" aria-hidden />
             <span className="orb-ring orb-ring-2" aria-hidden />
-            <OrbGL levelRef={mic.levelRef} />
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.3 }}>
-            <MicButton mic={mic} />
+            <OrbGL talking />
           </motion.div>
         </motion.div>
       </div>
