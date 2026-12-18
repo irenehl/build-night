@@ -1,6 +1,6 @@
-# ElevenLabs Community Showcase
+# Ai Labs × ElevenLabs Community Showcase
 
-Sitio para eventos de ElevenLabs con dos lados:
+Sitio comunitario de [Ai Labs](https://www.ailabs.sv) para eventos con ElevenLabs. **No es un sitio oficial de ElevenLabs.** Tiene dos lados:
 
 1. **Lo nuevo de ElevenLabs**: novedades (X, Discord, changelog, blog) y tutoriales en video con preview.
 2. **Showcase de la comunidad**: cualquiera sube su proyecto con el repo de GitHub y su usuario.
@@ -116,4 +116,7 @@ src/lib/store.ts  cliente de Convex usado por el servidor de Next.js
 
 - Colores, tipografía y componentes: `src/app/globals.css` (tokens en `:root`).
 - Nombre del evento, fecha, links y productos: `src/config/site.ts`.
-- El logo (`src/components/brand.tsx`) es provisional. Hay que reemplazarlo por el SVG oficial del brand kit de ElevenLabs y usar su tipografía si la comparten.
+- Co-branding: el header muestra el lockup **Ai Labs × ElevenLabs** (`Logo` en `src/components/brand.tsx`). Ai Labs va primero porque organiza; el footer aclara que es un sitio comunitario y no oficial de ElevenLabs.
+- Logo de Ai Labs: `public/brand/ailabs.svg` y favicon `src/app/icon.svg`, tomados de [ailabs.sv](https://www.ailabs.sv). Conservan sus colores originales.
+- Wordmark de ElevenLabs: componente `Wordmark`, tomado de elevenlabs.io. Su uso en el lockup debe estar aprobado por ElevenLabs. Si no lo está, cambiar a "Powered by ElevenLabs".
+- El resto del sitio usa solo la paleta de ElevenLabs (blanco, negro, grises y los pasteles del orb `--orb-1..4`). No agregar colores nuevos.
