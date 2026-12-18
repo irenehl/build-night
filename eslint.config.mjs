@@ -12,13 +12,13 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: [
-      "node_modules/**",
-      ".next/**",
-      "out/**",
-      "build/**",
-      "next-env.d.ts",
-    ],
+    rules: {
+      // Las previews vienen de dominios externos variables (YouTube, X, GitHub, CDN de ElevenLabs).
+      "@next/next/no-img-element": "off",
+    },
+  },
+  {
+    ignores: ["convex/_generated/**", "node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"],
   },
 ];
 
