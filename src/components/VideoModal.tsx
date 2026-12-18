@@ -1,6 +1,8 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { EASE } from "./fx/motion";
 import { ArrowUpRight } from "./icons";
 
 export interface ModalVideo {
@@ -9,24 +11,46 @@ export interface ModalVideo {
   url: string;
 }
 
+/** Usar dentro de <AnimatePresence> para que la salida también se anime. */
 export function VideoModal({ video, onClose }: { video: ModalVideo; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, []);
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label={video.title} onClick={onClose}>
-      <div className="modal-inner" onClick={(e) => e.stopPropagation()}>
+    <motion.div
+      className="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={video.title}
+      onClick={onClose}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <motion.div
+        className="modal-inner"
+        onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, scale: 0.92, y: 30 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        transition={{ duration: 0.5, ease: EASE }}
+      >
         <div className="modal-frame">
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`}
@@ -46,7 +70,7 @@ export function VideoModal({ video, onClose }: { video: ModalVideo; onClose: () 
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

@@ -1,17 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import type { NewsItem } from "@/lib/types";
 import { shortDate } from "@/lib/text";
+import { EASE } from "./fx/motion";
 import { NewsCard } from "./NewsFeed";
-import { PlayIcon } from "./icons";
+import { ChevronLeft, ChevronRight, PlayIcon } from "./icons";
 import { VideoModal, type ModalVideo } from "./VideoModal";
 
-const PAGE = 6;
+const FEATURED = 5;
+const ROTATE_MS = 7000;
+
+const hires = (v: NewsItem) => v.video!.thumbnail.replace("hqdefault", "maxresdefault");
 
 export function Tutorials({ videos }: { videos: NewsItem[] }) {
   const [open, setOpen] = useState<ModalVideo | null>(null);
-  const [limit, setLimit] = useState(PAGE);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduce = useReducedMotion();
+  const rail = useRef<HTMLDivElement>(null);
+
+  const top = videos.slice(0, FEATURED);
+  const rest = videos.slice(FEATURED);
+  const autoplay = !paused && !reduce && !open && top.length > 1;
+
+  // Rotación automática tipo "guía de TV"; se pausa al interactuar.
+  useEffect(() => {
+    if (!autoplay) return;
+    const id = setTimeout(() => setActive((a) => (a + 1) % top.length), ROTATE_MS);
+    return () => clearTimeout(id);
+  }, [active, autoplay, top.length]);
 
   if (!videos.length) {
     return (
@@ -29,89 +48,115 @@ export function Tutorials({ videos }: { videos: NewsItem[] }) {
     }
   };
 
-  const [featured, ...rest] = videos;
-  const side = rest.slice(0, 4);
-  const grid = rest.slice(4);
+  const current = top[active] ?? top[0];
+  const scrollRail = (dir: 1 | -1) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.8, behavior: "smooth" });
 
   return (
     <>
-      <div className="video-layout">
-        <button className="video-featured" onClick={() => play(featured)} aria-label={`Reproducir: ${featured.title}`}>
-          <img src={featured.video!.thumbnail.replace("hqdefault", "maxresdefault")} alt="" onError={(e) => {
-            // No todos los videos tienen miniatura maxres
-            const img = e.currentTarget;
-            if (!img.src.includes("hqdefault")) img.src = featured.video!.thumbnail;
-          }} />
+      <div className="cinema" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
+        <button className="cinema-screen" onClick={() => play(current)} aria-label={`Reproducir: ${current.title}`}>
+          <AnimatePresence initial={false}>
+            <motion.img
+              key={current.id}
+              src={hires(current)}
+              alt=""
+              initial={{ opacity: 0, scale: 1.12 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ opacity: { duration: 0.9 }, scale: { duration: 9, ease: "easeOut" } }}
+              onError={(e) => {
+                // No todos los videos tienen miniatura maxres
+                const img = e.currentTarget;
+                if (!img.src.includes("hqdefault")) img.src = current.video!.thumbnail;
+              }}
+            />
+          </AnimatePresence>
           <div className="play">
             <span>
               <PlayIcon />
             </span>
           </div>
-          <div className="video-featured-caption">
-            <div className="card-meta">
-              <span className="badge" style={{ background: "rgb(255 255 255 / 0.14)", borderColor: "transparent", color: "#fff" }}>
-                Nuevo
-              </span>
-              {featured.author && <span>{featured.author}</span>}
-              {featured.author && <span className="dot" />}
-              <time dateTime={featured.publishedAt}>{shortDate(featured.publishedAt)}</time>
-            </div>
-            <h3>{featured.title}</h3>
+          <div className="cinema-caption">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={current.id}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.45, ease: EASE }}
+              >
+                <div className="card-meta">
+                  <span className="badge badge-glass">{active === 0 ? "Nuevo" : `${active + 1} / ${top.length}`}</span>
+                  {current.author && <span>{current.author}</span>}
+                  {current.author && <span className="dot" />}
+                  <time dateTime={current.publishedAt}>{shortDate(current.publishedAt)}</time>
+                </div>
+                <h3>{current.title}</h3>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </button>
 
-        <div className="video-list">
-          {side.map((v) => (
-            <button key={v.id} className="video-row" onClick={() => play(v)}>
-              <div className="thumb">
-                <img src={v.video!.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                <div className="play">
-                  <span>
-                    <PlayIcon />
+        <ol className="cinema-list">
+          {top.map((v, i) => (
+            <li key={v.id}>
+              <button
+                className="cinema-row"
+                aria-current={i === active ? "true" : undefined}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onClick={() => play(v)}
+              >
+                <span className="cinema-index mono">{String(i + 1).padStart(2, "0")}</span>
+                <span className="thumb">
+                  <img src={v.video!.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                </span>
+                <span className="cinema-row-text">
+                  <span className="cinema-row-title">{v.title}</span>
+                  <span className="card-meta">
+                    <time dateTime={v.publishedAt}>{shortDate(v.publishedAt)}</time>
                   </span>
-                </div>
-              </div>
-              <div>
-                <h4>{v.title}</h4>
-                <div className="card-meta">
-                  {v.author && <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{v.author}</span>}
-                  {v.author && <span className="dot" />}
-                  <time dateTime={v.publishedAt}>{shortDate(v.publishedAt)}</time>
-                </div>
-              </div>
-            </button>
+                </span>
+                {i === active && autoplay && (
+                  <span key={`p-${active}`} className="cinema-progress" style={{ animationDuration: `${ROTATE_MS}ms` }} />
+                )}
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
 
-      {grid.length > 0 && (
-        <div className="grid">
-          {grid.slice(0, limit).map((v) => (
-            <div
-              key={v.id}
-              onClickCapture={(e) => {
-                if (v.video?.provider === "youtube") {
-                  e.preventDefault();
-                  play(v);
-                }
-              }}
-              style={{ display: "contents" }}
-            >
-              <NewsCard item={v} />
+      {rest.length > 0 && (
+        <div className="rail-wrap">
+          <div className="rail-head">
+            <span className="mono">Más tutoriales</span>
+            <div className="rail-nav">
+              <button className="icon-btn" onClick={() => scrollRail(-1)} aria-label="Anteriores">
+                <ChevronLeft />
+              </button>
+              <button className="icon-btn" onClick={() => scrollRail(1)} aria-label="Siguientes">
+                <ChevronRight />
+              </button>
             </div>
-          ))}
+          </div>
+          <div className="rail" ref={rail}>
+            {rest.map((v, i) => (
+              <motion.div
+                key={v.id}
+                className="rail-item"
+                initial={{ opacity: 0, x: 40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, ease: EASE, delay: Math.min(i, 4) * 0.07 }}
+              >
+                <NewsCard item={v} onPlay={play} />
+              </motion.div>
+            ))}
+          </div>
         </div>
       )}
 
-      {grid.length > limit && (
-        <div className="more">
-          <button className="btn btn-secondary" onClick={() => setLimit((l) => l + PAGE)}>
-            Ver más tutoriales
-          </button>
-        </div>
-      )}
-
-      {open && <VideoModal video={open} onClose={() => setOpen(null)} />}
+      <AnimatePresence>{open && <VideoModal key={open.id} video={open} onClose={() => setOpen(null)} />}</AnimatePresence>
     </>
   );
 }
