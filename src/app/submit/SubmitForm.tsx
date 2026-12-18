@@ -64,7 +64,7 @@ export function SubmitForm({ products }: { products: readonly string[] }) {
         transition={{ duration: 0.7, ease: EASE }}
       >
         <div className="orb-small">
-          <OrbGL talkOnHover={false} />
+          <OrbGL />
         </div>
         <h2 className="h2" style={{ fontSize: "2rem" }}>
           {state.pending ? "¡Recibido!" : "¡Ya estás en el showcase!"}

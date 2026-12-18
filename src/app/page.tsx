@@ -87,7 +87,7 @@ export default async function Home() {
           <Reveal>
             <div className="cta-band">
               <div className="cta-orb">
-                <OrbGL talkOnHover={false} />
+                <OrbGL />
               </div>
               <div>
                 <SplitWords className="h2" text="Únete a la comunidad" />

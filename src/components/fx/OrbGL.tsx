@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Orb en WebGL al estilo de los agentes de voz de ElevenLabs: una esfera de
- * gradientes pastel que fluye, sigue al cursor y "habla" (se deforma con el
- * nivel de audio). Si no hay WebGL cae al orb en CSS.
+ * gradientes pastel que fluye, sigue al cursor y puede "hablar" (se deforma
+ * como si estuviera en una conversación de voz). Si no hay WebGL cae al orb en CSS.
  */
 
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -72,21 +72,30 @@ const COLORS = ["#a8d8ff", "#c9b8ff", "#ffc4a3", "#b5f0dc"];
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
-/** Envolvente de "habla" sintética: sílabas cortas con pausas. */
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Envolvente de "habla" sintética: sílabas a ritmo irregular, acentos y
+ * frases de unos segundos separadas por pausas suaves, como turnos de una
+ * conversación de voz.
+ */
 function speech(t: number) {
-  const syll = Math.max(0, Math.sin(t * 10.5)) * (0.55 + 0.45 * Math.sin(t * 2.1));
-  const phrase = Math.sin(t * 0.9) > -0.3 ? 1 : 0.15;
-  return 0.12 + syll * 0.6 * phrase;
+  const syll = Math.max(0, Math.sin(t * 9.3 + Math.sin(t * 1.7) * 2.2)) ** 1.5;
+  const stress = 0.5 + 0.3 * Math.sin(t * 2.3) + 0.2 * Math.sin(t * 5.1 + 1.3);
+  const phrase = smooth(-0.35, 0.1, Math.sin(t * 0.75) + 0.25 * Math.sin(t * 0.31));
+  return 0.06 + syll * stress * 0.55 * phrase;
 }
 
 export function OrbGL({
-  levelRef,
   className = "",
-  talkOnHover = true,
+  talking = false,
 }: {
-  levelRef?: RefObject<number>;
   className?: string;
-  talkOnHover?: boolean;
+  /** true = el orb "habla" solo, como si estuviera en una conversación de voz */
+  talking?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
@@ -140,7 +149,6 @@ export function OrbGL({
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     let level = 0;
-    let hovering = false;
     let visible = true;
     let raf = 0;
     const t0 = performance.now();
@@ -162,9 +170,6 @@ export function OrbGL({
       const r = canvas.getBoundingClientRect();
       mouse.tx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2));
       mouse.ty = -clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2));
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
-      hovering = talkOnHover && Math.hypot(dx, dy) < r.width * 0.36;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
 
@@ -174,10 +179,9 @@ export function OrbGL({
       const t = reduce ? 4 : (now - t0) / 1000;
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const ext = levelRef?.current ?? 0;
-      const talk = hovering && !reduce ? speech((now - t0) / 1000) : 0;
+      const talk = talking && !reduce ? speech((now - t0) / 1000) : 0;
       const idle = reduce ? 0 : 0.03 + 0.025 * Math.sin(t * 1.4);
-      const target = Math.max(ext, talk, idle);
+      const target = Math.max(talk, idle);
       level += (target - level) * (target > level ? 0.3 : 0.07);
 
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -206,7 +210,7 @@ export function OrbGL({
       document.removeEventListener("visibilitychange", kick);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [levelRef, talkOnHover]);
+  }, [talking]);
 
   if (failed) return <div className={`orb ${className}`} aria-hidden />;
   return <canvas ref={canvasRef} className={`orb-gl ${className}`} aria-hidden />;
