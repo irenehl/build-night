@@ -113,25 +113,16 @@ export function HeroStage({
         <motion.div className="hero-copy" style={{ y: copyY, opacity: fade }}>
 
           <h1 className="display">
-            <SplitWords as="span" className="display-line" text="Lo nuevo de ElevenLabs." onMount />
-            <motion.span
-              className="display-sub"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: EASE, delay: 0.55 }}
-            >
-              Y lo que construyes con
-            </motion.span>
+            <SplitWords as="span" className="display-sub" text="Lo nuevo que construyes con" onMount />
             <motion.span
               style={{ display: "block" }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.75 }}
+              transition={{ duration: 0.6, delay: 0.45 }}
             >
               <RotatingWord />
             </motion.span>
           </h1>
-
 
           <motion.div
             className="hero-actions"
