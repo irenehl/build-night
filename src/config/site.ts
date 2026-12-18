@@ -1,9 +1,11 @@
 // Todo lo que cambia por evento vive aquí.
 export const site = {
-  eventName: "ElevenLabs Community Showcase",
+  eventName: "Ai Labs × ElevenLabs Community Showcase",
+  /** Quién organiza: deja claro que no es un sitio oficial de ElevenLabs. */
+  organizer: { name: "Ai Labs", url: "https://www.ailabs.sv" },
   eventDate: "2026",
   eventLocation: "",
-  tagline: "Lo nuevo de ElevenLabs y lo que la comunidad está construyendo con ello.",
+  tagline: "Showcase comunitario de Ai Labs con ElevenLabs: lo nuevo de ElevenLabs y lo que la comunidad construye con ello.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 
   links: {

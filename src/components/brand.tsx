@@ -14,9 +14,14 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
+/** Lockup de co-branding: Ai Labs (organizador) × ElevenLabs. */
 export function Logo() {
   return (
-    <Link href="/" className="logo" aria-label={`ElevenLabs · ${site.eventName}, inicio`}>
+    <Link href="/" className="logo lockup" aria-label={`${site.eventName}, inicio`}>
+      <img className="lockup-ailabs" src="/brand/ailabs.svg" alt="" width={1284} height={324} />
+      <span className="lockup-x" aria-hidden>
+        ×
+      </span>
       <Wordmark />
     </Link>
   );

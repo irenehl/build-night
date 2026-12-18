@@ -18,7 +18,13 @@ function EventBar() {
   return (
     <div className="event-bar">
       <span className="event-bar-live">
-        <i className="live-dot" /> En vivo · {site.eventName}
+        <i className="live-dot" />
+        <span className="hide-mobile">
+          Evento comunitario de <b>{site.organizer.name}</b> en colaboración con ElevenLabs
+        </span>
+        <span className="show-mobile">
+          Evento de <b>{site.organizer.name}</b> × ElevenLabs
+        </span>
       </span>
       <span className="event-bar-sep" aria-hidden />
       <span className="event-bar-muted">Máx. {site.limits.maxProjectsPerUser} proyectos por persona</span>
@@ -145,7 +151,13 @@ export function Footer() {
     <footer className="footer">
       <div className="container">
         <div className="footer-inner">
-          <span>{site.eventName} · Hecho con la API de ElevenLabs</span>
+          <span>
+            {site.eventName} · Organizado por{" "}
+            <a className="footer-org" href={site.organizer.url} target="_blank" rel="noreferrer">
+              {site.organizer.name}
+            </a>
+            . Sitio comunitario, no es un sitio oficial de ElevenLabs.
+          </span>
           <div className="footer-links">
             <a href={site.links.x} target="_blank" rel="noreferrer">
               X
@@ -161,6 +173,10 @@ export function Footer() {
             </a>
           </div>
         </div>
+        <p className="footer-legal">
+          ElevenLabs y el logo de ElevenLabs son marcas de ElevenLabs. Ai Labs y su logo son marcas de Ai Labs. Los proyectos
+          del showcase pertenecen a sus autores.
+        </p>
       </div>
     </footer>
   );

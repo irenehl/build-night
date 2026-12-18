@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: site.eventName, template: `%s · ${site.eventName}` },
   description: site.tagline,
-  openGraph: { title: site.eventName, description: site.tagline, type: "website" },
+  openGraph: { title: site.eventName, siteName: site.eventName, description: site.tagline, type: "website" },
   twitter: { card: "summary_large_image", title: site.eventName, description: site.tagline },
 };
 
