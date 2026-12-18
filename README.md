@@ -100,13 +100,17 @@ src/lib/store.ts  cliente de Convex usado por el servidor de Next.js
 - **Seguridad:** las consultas públicas solo devuelven proyectos publicados. Todas las escrituras, y la lista completa del admin, exigen `SHOWCASE_SERVER_SECRET`, que solo conoce el servidor de Next.js. Así nadie puede escribir directo en Convex salteándose la validación de GitHub, el rate limit o el login del admin.
 - **Ver o exportar datos:** con `npx convex data projects`, `npx convex export`, o en el dashboard de Convex (deployment cloud).
 
-### Producción
+### Producción (Vercel + Convex)
 
-> ⚠️ Antes de producción, confirmen que Convex (y el hosting que elijan para Next.js) está aprobado por la organización. Creen el proyecto de Convex bajo la cuenta o el team corporativo que corresponda, no bajo una cuenta personal.
+| | Producción | Previews (ramas / PRs) |
+| --- | --- | --- |
+| Convex | `prestigious-lark-704` (prod) | `energetic-pig-21` (dev) |
+| Build | `npx convex deploy --cmd 'npm run build'` | `npm run build` |
 
-1. `npx convex login`, crear el proyecto en el team correspondiente y luego `npx convex deploy` (despliega `convex/` al deployment de producción).
-2. En el dashboard de Convex (prod): `SHOWCASE_SERVER_SECRET` = un valor nuevo, distinto del de desarrollo.
-3. En el hosting de Next.js: `NEXT_PUBLIC_CONVEX_URL` (la URL de prod), `SHOWCASE_SERVER_SECRET` (el mismo valor), `ADMIN_PASSWORD` y, opcionalmente, `GITHUB_TOKEN`.
+- `vercel.json` hace que cada build de **producción** despliegue primero las funciones de `convex/` (con `CONVEX_DEPLOY_KEY`) y después compile Next.js. Basta con un push a `main`.
+- Los previews usan el deployment **dev** de Convex, así que nunca escriben en los datos reales.
+- Variables en Vercel: `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `SHOWCASE_SERVER_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`. `SHOWCASE_SERVER_SECRET` tiene que ser el mismo valor en Vercel y en el deployment de Convex que corresponda (`npx convex env set [--prod]`).
+- Vercel sobrescribe `X-Forwarded-For` con la IP real del cliente, así que `TRUSTED_PROXY_HOPS=1` (el valor por defecto) es correcto.
 
 ## Branding
 
