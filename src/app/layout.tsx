@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import { Footer, Header } from "@/components/Chrome";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
+import { MotionProvider, PointerFX } from "@/components/fx/motion";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -21,9 +22,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="es">
       <body className={`${sans.variable} ${mono.variable}`}>
         <ConvexClientProvider>
-          <Header />
-          <main>{children}</main>
-          <Footer />
+          <MotionProvider>
+            <PointerFX />
+            <Header />
+            <main>{children}</main>
+            <Footer />
+          </MotionProvider>
         </ConvexClientProvider>
       </body>
     </html>
