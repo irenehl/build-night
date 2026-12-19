@@ -24,14 +24,33 @@ export interface NewsItem {
 
 export type ProjectStatus = "published" | "pending" | "hidden";
 
+/**
+ * Dónde se construyó el proyecto:
+ * - code: con código, tiene repo de GitHub
+ * - elevenlabs: directo en la plataforma (Agents, Studio, Music…), sin repo
+ * - nocode: con otra herramienta no-code (Lovable, n8n, Make…), sin repo
+ */
+export type ProjectKind = "code" | "elevenlabs" | "nocode";
+
 export interface Project {
   id: string;
   name: string;
   tagline: string;
-  repoUrl: string;
-  owner: string;
-  repo: string;
-  githubUser: string;
+  kind: ProjectKind;
+  /** Solo en proyectos con repo */
+  repoUrl?: string;
+  owner?: string;
+  repo?: string;
+  /** Nombre para mostrar. Si falta, se muestra @githubUser o @xUser. */
+  authorName?: string;
+  githubUser?: string;
+  xUser?: string;
+  /** Agente de ElevenAgents (agent_id) */
+  agentId?: string;
+  /** false = el autor no quiere que se hable con su agente desde el showcase (gasta sus créditos) */
+  agentLive?: boolean;
+  /** Audio de demo subido (URL servida por Convex) */
+  audioUrl?: string;
   demoUrl?: string;
   /** App desplegada para probar el proyecto (Vercel, Netlify, etc.) */
   deployUrl?: string;
@@ -42,3 +61,6 @@ export interface Project {
   status: ProjectStatus;
   createdAt: string;
 }
+
+/** Lo que manda el servidor de Next.js al crear un proyecto. */
+export type NewProject = Omit<Project, "id" | "createdAt" | "audioUrl"> & { audioStorageId?: string };

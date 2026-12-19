@@ -3,7 +3,7 @@
 Sitio comunitario de [Ai Labs](https://www.ailabs.sv) para eventos con ElevenLabs. **No es un sitio oficial de ElevenLabs.** Tiene dos lados:
 
 1. **Lo nuevo de ElevenLabs**: novedades (X, Discord, changelog, blog) y tutoriales en video con preview.
-2. **Showcase de la comunidad**: cualquiera sube su proyecto con el repo de GitHub y su usuario.
+2. **Showcase de la comunidad**: cualquiera sube su proyecto, con código (repo de GitHub) o hecho directo en ElevenLabs o en otra herramienta no-code, sin repo.
 
 ## Correr en local
 
@@ -58,9 +58,25 @@ Se puede programar con Cloud Scheduler (GCP), EventBridge (AWS) o el cron del ho
 
 ## Proyectos (showcase)
 
-- Al enviar, se verifica que el repo exista y sea público (API de GitHub) y que el usuario exista.
-- La tarjeta usa la imagen de preview que GitHub genera para cada repo. Si la demo es un video de YouTube, se usa su miniatura y el video se reproduce dentro del sitio.
-- Se bloquean repos duplicados y hay un honeypot para bots.
+El formulario empieza con **¿Dónde lo construiste?**, porque mucha gente trabaja directo en la plataforma de ElevenLabs y no tiene repo:
+
+| Tipo | Obligatorio | Identidad |
+| --- | --- | --- |
+| **Con código** | Repo público de GitHub | Usuario de GitHub (se autocompleta con el dueño del repo) |
+| **Directo en ElevenLabs** (Agents, Studio, Music, Dubbing…) | Al menos uno: agente, audio, video o link | Nombre para mostrar; GitHub y X opcionales |
+| **Otra herramienta no-code** (Lovable, n8n, Make…) | Al menos uno: link, agente, audio o video | Nombre para mostrar; GitHub y X opcionales |
+
+Formas de mostrar un proyecto (cualquier tipo puede usarlas):
+
+- **Agente de ElevenLabs:** se pega el link público del agente (`elevenlabs.io/app/talk-to?agent_id=…`) o el ID. Al enviar se verifica que exista con el endpoint público que usa el widget. En la tarjeta aparece **Hablar con el agente**, que abre el widget oficial (`@elevenlabs/convai-widget-embed`, versión fija en `src/config/site.ts → agentWidgetScript`). El agente tiene que ser público (sin autenticación). **Cada conversación gasta créditos de quien lo creó**: el formulario lo avisa y tiene un interruptor para no mostrar el botón.
+- **Audio de demo:** se sube directo del navegador a Convex storage (no pasa por Vercel, que limita el tamaño del body). Máximo `limits.audioMaxMB` (10 MB). Convex valida que sea `audio/*` y del tamaño permitido; si no, lo borra. Un cron borra cada hora los audios que nadie usó después de 6 horas. Borrar un proyecto borra su audio.
+- **Video demo** (YouTube se reproduce en el sitio) y **link** del deploy o del proyecto.
+
+Otros detalles:
+
+- Con repo, se verifica que exista y sea público (API de GitHub) y que el usuario exista. La tarjeta usa la imagen de preview que GitHub genera para cada repo.
+- Sin repo ni video, la tarjeta usa una portada generada con el producto principal, para que no quede vacía.
+- Duplicados bloqueados: el mismo repo, el mismo agente o el mismo link de un proyecto no-code no entra dos veces. Hay un honeypot para bots.
 
 ### Límites (sin login)
 
@@ -68,9 +84,10 @@ Limitar por IP no sirve como "máximo por persona": en el evento todos salen a i
 
 | Límite | Valor | Dónde | Se puede saltar… |
 | --- | --- | --- | --- |
-| Proyectos por usuario de GitHub | 3 | Convex, en la misma transacción que el insert | Usando otro usuario de GitHub real |
+| Proyectos por usuario de GitHub o de X | 3 | Convex, en la misma transacción que el insert | Usando otro usuario real, o no poniendo ninguno en proyectos sin repo (queda el límite por navegador) |
 | Proyectos por navegador | 3 | Cookie `el_device` (httpOnly) + Convex | Borrando cookies o usando otro navegador |
 | Intentos de envío por IP | 120 cada 10 min | Convex (`rateLimits`) | No falsificando headers; está pensado contra spam masivo |
+| Subidas de audio | 10 por navegador y 120 por IP, cada 10 min | Convex (`rateLimits`) | Borrando cookies; los archivos sin usar se borran solos |
 | Login de admin | 5 por IP y 30 en total, cada 15 min | Convex (`rateLimits`) | No |
 
 - Los valores se cambian en `src/config/site.ts → limits` (y `SUBMIT_IP_LIMIT`).
@@ -96,7 +113,8 @@ src/lib/store.ts  cliente de Convex usado por el servidor de Next.js
 ```
 
 - **Tiempo real:** el showcase de la home está suscrito a Convex. Cuando alguien sube un proyecto, o el admin lo oculta, la página se actualiza sola, sin recargar. Sirve para dejarla abierta en una pantalla del evento.
-- **Duplicados:** `projects.create` busca por `repoKey` (`owner/repo` en minúsculas) dentro de la misma transacción, así que el mismo repo no entra dos veces.
+- **Duplicados:** `projects.create` busca por `repoKey` (`owner/repo` en minúsculas), `agentId` y `linkKey` dentro de la misma transacción, así que el mismo repo, agente o link no entra dos veces.
+- **Proyectos viejos:** los campos del repo pasaron a opcionales y `kind` sin valor se lee como `"code"`, así que los proyectos que ya existían siguen funcionando sin migración.
 - **Seguridad:** las consultas públicas solo devuelven proyectos publicados. Todas las escrituras, y la lista completa del admin, exigen `SHOWCASE_SERVER_SECRET`, que solo conoce el servidor de Next.js. Así nadie puede escribir directo en Convex salteándose la validación de GitHub, el rate limit o el login del admin.
 - **Ver o exportar datos:** con `npx convex data projects`, `npx convex export`, o en el dashboard de Convex (deployment cloud).
 

@@ -2,7 +2,7 @@ import "server-only";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { NewsItem, Project, ProjectStatus } from "./types";
+import type { NewProject, NewsItem, Project, ProjectStatus } from "./types";
 
 /**
  * Capa de datos: todo se guarda en Convex (ver /convex).
@@ -39,17 +39,28 @@ export async function listProjects(status?: "published"): Promise<Project[]> {
     : convex().query(api.projects.listAll, { serverSecret: serverSecret() });
 }
 
-export type InsertResult = "ok" | "duplicate" | "user_limit" | "device_limit";
+export type InsertResult = "ok" | "duplicate" | "user_limit" | "device_limit" | "bad_audio";
 
 export async function insertProject(
-  p: Omit<Project, "id" | "createdAt">,
-  opts: { deviceId: string; maxPerUser: number; maxPerDevice: number },
+  p: NewProject & { linkKey?: string },
+  opts: { deviceId: string; maxPerUser: number; maxPerDevice: number; maxAudioBytes: number },
 ): Promise<InsertResult> {
+  const { audioStorageId, ...rest } = p;
   const res = await convex().mutation(
     api.projects.create,
-    compact({ serverSecret: serverSecret(), ...opts, ...p }),
+    compact({
+      serverSecret: serverSecret(),
+      ...opts,
+      ...rest,
+      audioStorageId: audioStorageId as Id<"_storage"> | undefined,
+    }),
   );
   return res.ok ? "ok" : res.reason;
+}
+
+/** URL de un solo uso para subir un archivo directo a Convex storage. */
+export async function createAudioUploadUrl(): Promise<string> {
+  return convex().mutation(api.projects.generateAudioUploadUrl, { serverSecret: serverSecret() });
 }
 
 /** Cuenta un intento; false si se pasó del límite en la ventana. */

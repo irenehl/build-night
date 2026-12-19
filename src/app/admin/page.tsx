@@ -3,6 +3,7 @@ import { SourceBadge } from "@/components/brand";
 import { adminConfigured, isAdmin } from "@/lib/auth";
 import { getAutoItems } from "@/lib/feeds";
 import { discordConfigured, xConfigured } from "@/lib/social-sync";
+import { agentTalkUrl } from "@/lib/elevenlabs";
 import { listHidden, listNews, listProjects } from "@/lib/store";
 import { shortDate } from "@/lib/text";
 import {
@@ -95,14 +96,45 @@ export default async function AdminPage() {
                 {projects.map((p) => (
                   <tr key={p.id} className={p.status === "hidden" ? "is-hidden-row" : ""}>
                     <td className="title-cell">
-                      <a href={p.repoUrl} target="_blank" rel="noreferrer">
+                      <a
+                        href={p.repoUrl ?? p.deployUrl ?? (p.agentId ? agentTalkUrl(p.agentId) : undefined) ?? p.demoUrl ?? p.audioUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         <strong>{p.name}</strong>
                       </a>
                       <div className="hint" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
                         {p.tagline}
                       </div>
+                      <div className="hint admin-proofs">
+                        <span>{{ code: "Código", elevenlabs: "ElevenLabs", nocode: "No-code" }[p.kind]}</span>
+                        {p.agentId && (
+                          <a href={agentTalkUrl(p.agentId)} target="_blank" rel="noreferrer">
+                            Agente{p.agentLive === false ? " (sin prueba en vivo)" : ""}
+                          </a>
+                        )}
+                        {p.audioUrl && (
+                          <a href={p.audioUrl} target="_blank" rel="noreferrer">
+                            Audio
+                          </a>
+                        )}
+                        {p.deployUrl && (
+                          <a href={p.deployUrl} target="_blank" rel="noreferrer">
+                            Link
+                          </a>
+                        )}
+                        {p.demoUrl && (
+                          <a href={p.demoUrl} target="_blank" rel="noreferrer">
+                            Video
+                          </a>
+                        )}
+                      </div>
                     </td>
-                    <td>@{p.githubUser}</td>
+                    <td>
+                      {p.authorName && <div>{p.authorName}</div>}
+                      {p.githubUser && <div className="hint">@{p.githubUser} (GitHub)</div>}
+                      {p.xUser && <div className="hint">@{p.xUser} (X)</div>}
+                    </td>
                     <td>
                       <span className={`status status-${p.status}`}>
                         {{ published: "Publicado", pending: "Pendiente", hidden: "Oculto" }[p.status]}

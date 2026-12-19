@@ -10,6 +10,8 @@ export const sourceValidator = v.union(
   v.literal("link"),
 );
 
+export const projectKindValidator = v.union(v.literal("code"), v.literal("elevenlabs"), v.literal("nocode"));
+
 export const statusValidator = v.union(v.literal("published"), v.literal("pending"), v.literal("hidden"));
 
 export const videoValidator = v.object({
@@ -23,18 +25,34 @@ export default defineSchema({
   projects: defineTable({
     name: v.string(),
     tagline: v.string(),
-    repoUrl: v.string(),
-    owner: v.string(),
-    repo: v.string(),
+    /** Sin valor = "code" (proyectos de antes de que existieran los otros tipos) */
+    kind: v.optional(projectKindValidator),
+    // Repo de GitHub: solo en proyectos con código
+    repoUrl: v.optional(v.string()),
+    owner: v.optional(v.string()),
+    repo: v.optional(v.string()),
     /** "owner/repo" en minúsculas: evita duplicados aunque cambien las mayúsculas */
-    repoKey: v.string(),
-    githubUser: v.string(),
+    repoKey: v.optional(v.string()),
+    /** Nombre para mostrar (obligatorio en proyectos sin repo) */
+    authorName: v.optional(v.string()),
+    githubUser: v.optional(v.string()),
     /** githubUser en minúsculas: para el límite de proyectos por persona */
     githubUserKey: v.optional(v.string()),
+    xUser: v.optional(v.string()),
+    /** xUser en minúsculas: límite por persona cuando no hay GitHub */
+    xUserKey: v.optional(v.string()),
     /** id aleatorio del navegador (cookie), para el límite por navegador */
     deviceId: v.optional(v.string()),
+    /** Agente de ElevenAgents */
+    agentId: v.optional(v.string()),
+    /** false = no mostrar "Hablar con el agente" (cada llamada gasta créditos del autor) */
+    agentLive: v.optional(v.boolean()),
+    /** Audio de demo en Convex storage */
+    audioStorageId: v.optional(v.id("_storage")),
     demoUrl: v.optional(v.string()),
     deployUrl: v.optional(v.string()),
+    /** deployUrl normalizado: evita duplicados de proyectos no-code */
+    linkKey: v.optional(v.string()),
     products: v.array(v.string()),
     repoDescription: v.optional(v.string()),
     stars: v.optional(v.number()),
@@ -44,7 +62,11 @@ export default defineSchema({
     .index("by_repoKey", ["repoKey"])
     .index("by_status", ["status"])
     .index("by_githubUserKey", ["githubUserKey"])
-    .index("by_deviceId", ["deviceId"]),
+    .index("by_xUserKey", ["xUserKey"])
+    .index("by_deviceId", ["deviceId"])
+    .index("by_agentId", ["agentId"])
+    .index("by_linkKey", ["linkKey"])
+    .index("by_audioStorageId", ["audioStorageId"]),
 
   // Novedades agregadas a mano o por sync (X, Discord…). Los feeds RSS no se guardan.
   news: defineTable({

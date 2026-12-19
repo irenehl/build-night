@@ -6,9 +6,9 @@ import { SubmitForm } from "./SubmitForm";
 export const metadata: Metadata = { title: "Subir proyecto" };
 
 const STEPS = [
-  "Pega el link de tu repo público de GitHub.",
+  "Elige dónde lo construiste: con código, directo en ElevenLabs o con otra herramienta no-code.",
   "Cuéntanos en una frase qué hace y qué productos de ElevenLabs usa.",
-  "Opcional: agrega un video de demo (YouTube) para que se vea en la tarjeta.",
+  "Muéstralo: tu repo, tu agente para que hablen con él, un audio, un video o el link para probarlo.",
 ];
 
 export default function SubmitPage() {
@@ -30,7 +30,7 @@ export default function SubmitPage() {
           </div>
         </header>
         <Reveal delay={0.35}>
-          <SubmitForm products={site.products} />
+          <SubmitForm products={site.products} audioMaxMB={site.limits.audioMaxMB} />
         </Reveal>
       </div>
     </div>
